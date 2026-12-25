@@ -378,6 +378,64 @@ describe('[integration testing] bundler should ', () => {
 
     expect(document.json()).toMatchObject(resultingObject);
   });
+
+  test('should rewrite nested external $ref in v3 channel servers to internal pointer', async () => {
+    const document = await bundle(['asyncapi.yaml'], {
+      baseDir: './tests/nested-v3-refs',
+    });
+
+    expect(document.json()).toMatchObject({
+      asyncapi: '3.1.0',
+      servers: {
+        nats: {
+          host: 'localhost:4222',
+          protocol: 'nats',
+        },
+      },
+      channels: {
+        events: {
+          address: 'example.events',
+          servers: [{ $ref: '#/servers/nats' }],
+          messages: {
+            event: {
+              payload: {
+                type: 'object',
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+
+  test('should rewrite nested external $ref across subdirectories in v3 reference slots', async () => {
+    const document = await bundle(['asyncapi.yaml'], {
+      baseDir: './tests/nested-v3-refs-subdir',
+    });
+
+    expect(document.json()).toMatchObject({
+      asyncapi: '3.1.0',
+      servers: {
+        nats: {
+          host: 'localhost:4222',
+          protocol: 'nats',
+        },
+      },
+      channels: {
+        events: {
+          address: 'example.events',
+          servers: [{ $ref: '#/servers/nats' }],
+        },
+      },
+      operations: {
+        publishEvent: {
+          action: 'send',
+          channel: { $ref: '#/channels/events' },
+          messages: [{ $ref: '#/channels/events/messages/event' }],
+        },
+      },
+    });
+  });
 });
 
 describe('[unit testing]', () => {

@@ -1,0 +1,7 @@
+operations:
+  publishEvent:
+    action: send
+    channel:
+      $ref: ../channels/events.yaml#/channels/events
+    messages:
+      - $ref: ../channels/events.yaml#/channels/events/messages/event
